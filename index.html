@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Micro Milestone</title>
+<style>
+body { font-family: Arial; margin:0; background:#f4f6f9; }
+header { background:#1e2a38; color:white; padding:1.5rem; text-align:center; }
+.container { max-width:900px; margin:auto; padding:20px; }
+input, select, button { padding:10px; margin:5px 0; width:100%; }
+button { background:#3498db; color:white; border:none; cursor:pointer; }
+.task { background:white; padding:10px; margin:10px 0; border-radius:8px; }
+.pro { color:gold; }
+.chatbox { background:white; padding:10px; border-radius:8px; margin-top:20px; }
+.chat-messages { max-height:200px; overflow-y:auto; margin-bottom:10px; }
+.chat-message { margin:5px 0; }
+.user { font-weight:bold; }
+.bot { color:#2c3e50; }
+</style>
+</head>
+<body>
+
+<header>
+<h1>Micro Milestone</h1>
+<p>Turn goals into daily wins</p>
+</header>
+
+<div class="container">
+
+<h2>Create Task</h2>
+<input id="taskInput" placeholder="Enter big task">
+<select id="duration">
+<option value="1">1 Day</option>
+<option value="3">3 Days</option>
+<option value="5">5 Days</option>
+<option value="7">7 Days</option>
+</select>
+<button onclick="addTask()">Add Task</button>
+<button onclick="autoBreakdown()">✨ AI Divide Task</button>
+
+<h3>Your Tasks</h3>
+<div id="tasks"></div>
+<p id="msg"></p>
+
+<h3>Upgrade</h3>
+<p>Free: 3 tasks</p>
+<p class="pro">Pro: Unlimited + AI</p>
+<button onclick="upgrade()">Upgrade to Pro</button>
+
+<!-- AI CHATBOX -->
+<div class="chatbox">
+<h3>💬 Help Assistant</h3>
+<div id="chatMessages" class="chat-messages"></div>
+<input id="chatInput" placeholder="Ask for help...">
+<button onclick="sendMessage()">Send</button>
+</div>
+
+</div>
+
+<script>
+let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+let isPro = localStorage.getItem('pro') === 'true';
+
+// ===== NOTIFICATION SYSTEM (ONE PER DAY) =====
+function requestNotificationPermission() {
+  if ('Notification' in window && Notification.permission !== 'granted') {
+    Notification.requestPermission();
+  }
+}
+
+function sendDailyNotification() {
+  if (!('Notification' in window)) return;
+  if (Notification.permission !== 'granted') return;
+
+  const lastSent = localStorage.getItem('lastNotificationDate');
+  const today = new Date().toDateString();
+
+  if (lastSent === today) return; // only once per day
+
+  new Notification('Micro Milestone Reminder', {
+    body: 'Take a small step today. Your future self will thank you 🚀'
+  });
+
+  localStorage.setItem('lastNotificationDate', today);
+}
+
+// Call on load
+requestNotificationPermission();
+setTimeout(sendDailyNotification, 3000);
+
+function render() {
+  const container = document.getElementById('tasks');
+  container.innerHTML = '';
+  tasks.forEach(t => {
+    const div = document.createElement('div');
+    div.className = 'task';
+    div.innerHTML = `<b>${t.text}</b><br>${t.day}`;
+    container.appendChild(div);
+  });
+}
+
+function addTask() {
+  const input = document.getElementById('taskInput');
+  const msg = document.getElementById('msg');
+
+  if (!input.value) return;
+
+  if (!isPro && tasks.length >= 3) {
+    msg.innerText = 'Limit reached. Upgrade to Pro.';
+    return;
+  }
+
+  tasks.push({ text: input.value, day: 'General' });
+  localStorage.setItem('tasks', JSON.stringify(tasks));
+  input.value = '';
+  render();
+}
+
+function autoBreakdown() {
+  const input = document.getElementById('taskInput').value;
+  const days = parseInt(document.getElementById('duration').value);
+
+  if (!input) return;
+
+  if (!isPro) {
+    alert('AI feature is Pro only');
+    return;
+  }
+
+  const actions = ['Plan', 'Research', 'Start', 'Continue', 'Review', 'Improve', 'Finish'];
+
+  for (let i = 0; i < days; i++) {
+    let action = actions[i] || 'Work on';
+    tasks.push({ text: `${action}: ${input}`, day: `Day ${i+1}` });
+  }
+
+  localStorage.setItem('tasks', JSON.stringify(tasks));
+  render();
+}
+
+function upgrade() {
+  alert('Simulated payment successful. You are now Pro.');
+  isPro = true;
+  localStorage.setItem('pro', 'true');
+}
+
+// CHATBOT
+function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const messages = document.getElementById('chatMessages');
+  const userText = input.value.toLowerCase();
+
+  if (!input.value) return;
+
+  messages.innerHTML += `<div class='chat-message user'>You: ${input.value}</div>`;
+
+  let reply = "I'm not sure, try exploring the app.";
+
+  if (userText.includes('add task')) {
+    reply = 'Type your task and click "Add Task".';
+  } else if (userText.includes('ai')) {
+    reply = 'Use "AI Divide Task" to break tasks into days (Pro feature).';
+  } else if (userText.includes('pro')) {
+    reply = 'Upgrade to Pro to unlock unlimited tasks and AI features.';
+  } else if (userText.includes('limit')) {
+    reply = 'Free users can only add up to 3 tasks.';
+  } else if (userText.includes('how')) {
+    reply = 'Start by adding a task, then optionally use AI to divide it.';
+  }
+
+  messages.innerHTML += `<div class='chat-message bot'>Bot: ${reply}</div>`;
+
+  input.value = '';
+  messages.scrollTop = messages.scrollHeight;
+}
+
+render();
+</script>
+
+</body>
+</html>
